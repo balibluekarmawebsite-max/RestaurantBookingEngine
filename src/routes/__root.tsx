@@ -76,11 +76,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Blue Karma · Reservations" },
-      { name: "description", content: "Reserve a table at Blue Karma — island dining in Bali." },
+      { title: "Dine with Blue Karma · Reservations" },
+      { name: "description", content: "Reserve a table at Blue Karma's restaurants in Bali — Hiiragi, Botanist and BKeto." },
       { name: "author", content: "Blue Karma Secrets" },
-      { property: "og:title", content: "Blue Karma · Reservations" },
-      { property: "og:description", content: "Reserve a table at Blue Karma — island dining in Bali." },
+      { property: "og:title", content: "Dine with Blue Karma · Reservations" },
+      { property: "og:description", content: "Reserve a table at Blue Karma's restaurants in Bali — Hiiragi, Botanist and BKeto." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -88,8 +88,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
+        // Montserrat stands in for the brand font Gotham (licensed, self-hosted later).
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=DM+Sans:wght@400;500;600;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap",
       },
       {
         rel: "stylesheet",

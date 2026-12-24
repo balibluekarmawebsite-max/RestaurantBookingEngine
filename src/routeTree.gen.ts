@@ -10,33 +10,53 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as RestaurantIndexRouteImport } from './routes/$restaurant/index'
+import { Route as RestaurantManageRouteImport } from './routes/$restaurant/manage'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RestaurantIndexRoute = RestaurantIndexRouteImport.update({
+  id: '/$restaurant/',
+  path: '/$restaurant/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RestaurantManageRoute = RestaurantManageRouteImport.update({
+  id: '/$restaurant/manage',
+  path: '/$restaurant/manage',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/$restaurant/manage': typeof RestaurantManageRoute
+  '/$restaurant/': typeof RestaurantIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/$restaurant/manage': typeof RestaurantManageRoute
+  '/$restaurant': typeof RestaurantIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/$restaurant/manage': typeof RestaurantManageRoute
+  '/$restaurant/': typeof RestaurantIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/$restaurant/manage' | '/$restaurant/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/$restaurant/manage' | '/$restaurant'
+  id: '__root__' | '/' | '/$restaurant/manage' | '/$restaurant/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  RestaurantManageRoute: typeof RestaurantManageRoute
+  RestaurantIndexRoute: typeof RestaurantIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +68,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/$restaurant/': {
+      id: '/$restaurant/'
+      path: '/$restaurant'
+      fullPath: '/$restaurant/'
+      preLoaderRoute: typeof RestaurantIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$restaurant/manage': {
+      id: '/$restaurant/manage'
+      path: '/$restaurant/manage'
+      fullPath: '/$restaurant/manage'
+      preLoaderRoute: typeof RestaurantManageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  RestaurantManageRoute: RestaurantManageRoute,
+  RestaurantIndexRoute: RestaurantIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
