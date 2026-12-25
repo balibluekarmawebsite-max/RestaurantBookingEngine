@@ -105,6 +105,14 @@ create policy "staff read guests"    on public.guests   for select to authentica
 create policy "staff read bookings"  on public.bookings for select to authenticated using (true);
 create policy "staff write bookings" on public.bookings for update to authenticated using (true) with check (true);
 
+-- Table privileges. RLS (above) still filters rows on top of these grants.
+-- The public (anon) role gets no access to guests/bookings — guests book only
+-- through create_booking(). Staff (authenticated) can read them for the extranet.
+grant usage on schema public to anon, authenticated;
+grant select on public.restaurants, public.dining_areas, public.dining_slots to anon, authenticated;
+grant select on public.guests to authenticated;
+grant select, update on public.bookings to authenticated;
+
 -- ---------------------------------------------------------------------------
 -- Functions (SECURITY DEFINER — run with the owner's rights, bypassing RLS)
 -- ---------------------------------------------------------------------------
