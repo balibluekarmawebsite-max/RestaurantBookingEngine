@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, CalendarDays, Check, Clock3, MapPin, Users, X } from "lucide-react";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import {
   formatDemoDate,
@@ -11,7 +11,9 @@ import {
   type GuestDetails,
   type GuestDetailsErrors,
 } from "../../lib/booking-demo";
+import { createBooking, getTakenSlots } from "../../lib/bookings";
 import type { Restaurant, RestaurantExperience } from "../../lib/restaurants";
+import { isSupabaseConfigured } from "../../lib/supabase";
 
 export const DEFAULT_DATE = "2026-12-18";
 export const SAMPLE_DATES = [
@@ -53,12 +55,18 @@ export function BookingExperience({
     time: string;
     place: string;
     kind: string;
+    areaName: string;
   } | null>(null);
   const [expandedExperience, setExpandedExperience] = useState<string | null>(null);
   const [menuExperience, setMenuExperience] = useState<RestaurantExperience | null>(null);
   const [guestDetails, setGuestDetails] = useState<GuestDetails>(emptyGuestDetails);
   const [detailErrors, setDetailErrors] = useState<GuestDetailsErrors>({});
   const [isConfirmed, setIsConfirmed] = useState(false);
+  const [takenSlots, setTakenSlots] = useState<Set<string>>(new Set());
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [reference, setReference] = useState(`${restaurant.referencePrefix}-DEMO-2412`);
+  const [persisted, setPersisted] = useState(false);
 
   const date = SAMPLE_DATES.includes(search.date) ? search.date : DEFAULT_DATE;
   const guests = Number.isFinite(search.guests) ? Math.min(12, Math.max(1, search.guests)) : 2;
@@ -66,6 +74,21 @@ export function BookingExperience({
   const timeFilter = ["early", "late"].includes(search.time) ? search.time : "all";
   const availability = getAvailabilityState(guests, date);
   const prettyDate = formatDemoDate(date);
+
+  // Load already-booked slots for this restaurant + date (live mode only).
+  useEffect(() => {
+    if (!isSupabaseConfigured) {
+      setTakenSlots(new Set());
+      return;
+    }
+    let active = true;
+    void getTakenSlots(restaurant.slug, date).then((taken) => {
+      if (active) setTakenSlots(taken);
+    });
+    return () => {
+      active = false;
+    };
+  }, [restaurant.slug, date]);
 
   function scrollToResults() {
     resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -83,9 +106,10 @@ export function BookingExperience({
     updateSearch({ guests: nextGuests });
   }
 
-  function chooseSlot(time: string, place: string, kind: string) {
-    setSelectedSlot({ time, place, kind });
+  function chooseSlot(time: string, place: string, kind: string, areaName: string) {
+    setSelectedSlot({ time, place, kind, areaName });
     setIsConfirmed(false);
+    setSubmitError(null);
     setDetailErrors({});
   }
 
@@ -98,11 +122,44 @@ export function BookingExperience({
     setGuestDetails((current) => ({ ...current, [field]: value }));
   }
 
-  function confirmSampleBooking(event: FormEvent<HTMLFormElement>) {
+  async function confirmSampleBooking(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const errors = validateGuestDetails(guestDetails);
     setDetailErrors(errors);
-    if (Object.keys(errors).length === 0) setIsConfirmed(true);
+    if (Object.keys(errors).length > 0 || !selectedSlot) return;
+
+    setSubmitError(null);
+    setIsSubmitting(true);
+    try {
+      const result = await createBooking({
+        restaurant: restaurant.slug,
+        prefix: restaurant.referencePrefix,
+        areaName: selectedSlot.areaName,
+        areaLabel: selectedSlot.place,
+        kind: selectedSlot.kind,
+        date,
+        time: selectedSlot.time,
+        party: guests,
+        fullName: guestDetails.fullName,
+        email: guestDetails.email,
+        phone: guestDetails.phone,
+        requests: guestDetails.requests,
+      });
+      setReference(result.reference);
+      setPersisted(result.persisted);
+      setIsConfirmed(true);
+      if (result.persisted) {
+        void getTakenSlots(restaurant.slug, date).then(setTakenSlots);
+      }
+    } catch (error) {
+      setSubmitError(
+        error instanceof Error
+          ? error.message
+          : "Something went wrong saving your reservation. Please try again.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   function startOver() {
@@ -110,6 +167,7 @@ export function BookingExperience({
     setGuestDetails(emptyGuestDetails);
     setDetailErrors({});
     setIsConfirmed(false);
+    setSubmitError(null);
   }
 
   function availabilityCopy(state: BookingDemoState) {
@@ -170,7 +228,9 @@ export function BookingExperience({
             </button>
             <p className="prototype-note">
               <span className="prototype-dot" aria-hidden="true" />
-              Sample booking flow · no reservation is sent
+              {isSupabaseConfigured
+                ? "Live booking · your reservation is saved when you confirm"
+                : "Sample booking flow · no reservation is sent"}
             </p>
           </div>
           <div className="hero-photo">
@@ -386,24 +446,36 @@ export function BookingExperience({
                       </div>
                       {slots.length > 0 ? (
                         <div className="slot-grid">
-                          {slots.map((slot) => (
-                            <button
-                              className="slot-button"
-                              type="button"
-                              key={`${group.area}-${slot.time}`}
-                              disabled={slot.available === false}
-                              aria-label={`${slot.time} ${group.service}${slot.available === false ? ", unavailable" : ""}`}
-                              onClick={() =>
-                                chooseSlot(slot.time, `${group.service} · ${group.area}`, "Reservation")
-                              }
-                            >
-                              {slot.offer && <span className="offer-tag">{slot.offer}</span>}
-                              <span className="slot-time">{slot.time}</span>
-                              <span className="slot-area">
-                                {slot.available === false ? "Unavailable" : "Select time"}
-                              </span>
-                            </button>
-                          ))}
+                          {slots.map((slot) => {
+                            const unavailable =
+                              slot.available === false ||
+                              takenSlots.has(`${group.area}|${slot.time}`);
+                            return (
+                              <button
+                                className="slot-button"
+                                type="button"
+                                key={`${group.area}-${slot.time}`}
+                                disabled={unavailable}
+                                aria-label={`${slot.time} ${group.service}${unavailable ? ", unavailable" : ""}`}
+                                onClick={() =>
+                                  chooseSlot(
+                                    slot.time,
+                                    `${group.service} · ${group.area}`,
+                                    "Reservation",
+                                    group.area,
+                                  )
+                                }
+                              >
+                                {slot.offer && !unavailable && (
+                                  <span className="offer-tag">{slot.offer}</span>
+                                )}
+                                <span className="slot-time">{slot.time}</span>
+                                <span className="slot-area">
+                                  {unavailable ? "Unavailable" : "Select time"}
+                                </span>
+                              </button>
+                            );
+                          })}
                         </div>
                       ) : (
                         <p className="small-muted">No times match this arrival filter.</p>
@@ -486,7 +558,9 @@ export function BookingExperience({
                               className="experience-time"
                               type="button"
                               key={`${experience.name}-${time}`}
-                              onClick={() => chooseSlot(time, experience.name, "Experience")}
+                              onClick={() =>
+                                chooseSlot(time, experience.name, "Experience", experience.name)
+                              }
                             >
                               <strong>{time}</strong>
                               <span>SELECT</span>
@@ -517,8 +591,9 @@ export function BookingExperience({
                     Almost time to gather.
                   </h2>
                   <p>
-                    This sample review is only for the prototype. Your details stay in this page and
-                    are not sent or saved.
+                    {isSupabaseConfigured
+                      ? "Review your details below. When you confirm, your reservation is saved to the restaurant's book."
+                      : "This sample review is only for the prototype. Your details stay in this page and are not sent or saved."}
                   </p>
                   <dl className="booking-recap">
                     <div>
@@ -615,8 +690,13 @@ export function BookingExperience({
                     </div>
                   </div>
                   <div className="form-actions">
-                    <button className="primary-button" type="submit">
-                      REVIEW SAMPLE BOOKING <ArrowRight aria-hidden="true" />
+                    <button className="primary-button" type="submit" disabled={isSubmitting}>
+                      {isSubmitting
+                        ? "SAVING…"
+                        : isSupabaseConfigured
+                          ? "CONFIRM RESERVATION"
+                          : "REVIEW SAMPLE BOOKING"}{" "}
+                      <ArrowRight aria-hidden="true" />
                     </button>
                     <button
                       className="plain-button"
@@ -626,9 +706,15 @@ export function BookingExperience({
                       CHANGE SELECTION
                     </button>
                   </div>
+                  {submitError && (
+                    <p className="form-error" role="alert">
+                      {submitError}
+                    </p>
+                  )}
                   <p className="fine-print">
-                    This prototype does not send an email, store guest information, or confirm a real
-                    reservation.
+                    {isSupabaseConfigured
+                      ? "Your details are stored securely in the restaurant's booking database when you confirm."
+                      : "This prototype does not send an email, store guest information, or confirm a real reservation."}
                   </p>
                 </form>
               </div>
@@ -642,15 +728,18 @@ export function BookingExperience({
                   <Check aria-hidden="true" />
                 </div>
                 <div className="confirmation-copy">
-                  <p className="section-kicker">SAMPLE CONFIRMATION</p>
+                  <p className="section-kicker">
+                    {persisted ? "RESERVATION RECEIVED" : "SAMPLE CONFIRMATION"}
+                  </p>
                   <h2 className="confirmation-title" id="confirmation-title">
                     Your evening is in the works.
                   </h2>
                   <p>
-                    This is a prototype confirmation only. No reservation was sent to{" "}
-                    {restaurant.displayName}.
+                    {persisted
+                      ? `Your reservation request has been received by ${restaurant.displayName}. Please keep your reference below.`
+                      : `This is a prototype confirmation only. No reservation was sent to ${restaurant.displayName}.`}
                   </p>
-                  <p className="reference-code">REFERENCE · {restaurant.referencePrefix}-DEMO-2412</p>
+                  <p className="reference-code">REFERENCE · {reference}</p>
                   <dl className="booking-recap">
                     <div>
                       <dt>Guest</dt>

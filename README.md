@@ -15,8 +15,10 @@ UI on the Blue Karma brand palette. This repository is the owned, independent co
 The app runs as a single lightweight Node process on the Bluehost VPS. Supabase holds
 all data, so the server itself stays small. The Bluehost VPS is otherwise unaffected.
 
-> **Status:** Phase 1 — redesigned guest UI on local sample data. No real reservations
-> are created yet. Supabase wiring comes in a later phase.
+> **Status:** Phase 2 — three branded restaurants (hub → per‑restaurant booking →
+> per‑restaurant staff extranet) with the Supabase database wired in. When a Supabase
+> project is connected (see `docs/phase2-supabase.md`), reservations are saved for real;
+> without it, the app stays in demo mode. Staff sign‑in for the extranet is Phase 2b.
 
 ## Requirements
 
@@ -60,9 +62,12 @@ vite.config.ts       Owned config, targets Node (nitro node-server)
 
 ## Roadmap
 
-1. **Phase 1 — Redesigned guest UI** (this phase): owned scaffold, glassy‑luxury redesign, demo data.
-2. **Phase 2 — Supabase database**: schema, Row‑Level Security, seed data.
-3. **Phase 3 — Real bookings**: live availability + hold/confirm flow.
-4. **Phase 4 — Email & polish**: confirmation email, validation, states.
-5. **Phase 5 — Staff extranet**: Supabase Auth + admin dashboard.
-6. **Phase 6 — Go live**: `book.bluekarmasecrets.com`, SEO, analytics.
+1. **Phase 1 — Redesigned guest UI** ✅: owned scaffold, glassy‑luxury redesign, demo data.
+2. **Phase 2 — Supabase database + live bookings** ✅: multi‑restaurant structure, schema,
+   Row‑Level Security, seed data, and reservations saved via the database (demo‑mode fallback).
+   Setup: `docs/phase2-supabase.md`.
+3. **Phase 2b — Staff extranet (live)**: Supabase Auth sign‑in + per‑restaurant admin reading
+   and managing real reservations.
+4. **Phase 3 — Email & polish**: confirmation email, richer availability, validation, states.
+5. **Phase 4 — Brand finish**: licensed Gotham webfont, real per‑restaurant content and photos.
+6. **Phase 5 — Go live**: `book.bluekarmasecrets.com`, SEO, analytics.
