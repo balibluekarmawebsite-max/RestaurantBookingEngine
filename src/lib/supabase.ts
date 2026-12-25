@@ -24,8 +24,15 @@ let client: SupabaseClient<Database> | null = null;
 export function getSupabase(): SupabaseClient<Database> | null {
   if (!url || !anonKey) return null;
   if (!client) {
+    // Persist the staff auth session in the browser only; on the server there
+    // is no storage and no authenticated rendering, so keep it stateless there.
+    const isBrowser = typeof window !== "undefined";
     client = createClient<Database>(url, anonKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
+      auth: {
+        persistSession: isBrowser,
+        autoRefreshToken: isBrowser,
+        detectSessionInUrl: isBrowser,
+      },
     });
   }
   return client;

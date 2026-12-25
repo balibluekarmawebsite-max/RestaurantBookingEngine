@@ -485,6 +485,23 @@ html { scroll-behavior: smooth; }
 .ex-login img { height: 56px; width: auto; margin: 0 auto 18px; display: block; }
 .ex-login h1 { margin: 0 0 6px; font-size: 24px; font-weight: 500; font-family: var(--font-display); }
 .ex-login p { margin: 0 0 22px; color: var(--muted-foreground); font-size: 13px; }
+.ex-login .form-field { text-align: left; margin-bottom: 14px; }
+.ex-login .form-field input { border: 1px solid var(--line); background: #fff; }
+.ex-login .form-field input:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.ex-login .primary-button { width: 100%; margin-top: 8px; }
+.ex-signout { min-height: 36px; padding: 0 16px; border-radius: 999px; cursor: pointer; border: 1px solid var(--line); background: #fff; color: var(--brand); font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.ex-signout:hover { box-shadow: var(--shadow-sm); }
+.ex-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; margin: 18px 0 24px; }
+.ex-date { display: grid; gap: 6px; }
+.ex-date span { font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted-foreground); }
+.ex-date input { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: #fff; color: var(--foreground); font-size: 14px; }
+.ex-toolbar .secondary-button { min-height: 44px; }
+.ex-empty { padding: 18px 2px; color: var(--muted-foreground); font-size: 13px; }
+.ex-sub { display: block; margin-top: 2px; color: var(--muted-foreground); font-size: 11px; }
+.ex-status-select { margin-left: 10px; min-height: 32px; padding: 0 8px; border-radius: 9px; border: 1px solid var(--line); background: #fff; color: var(--foreground); font-size: 11px; }
+.ex-pill.confirmed { background: color-mix(in srgb, var(--sky) 30%, transparent); color: var(--brand-deep); }
+.ex-pill.cancelled { background: #f1e3e1; color: #9a4b3f; }
+.ex-table tr.is-cancelled td { opacity: 0.55; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 
